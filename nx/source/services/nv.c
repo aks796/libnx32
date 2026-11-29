@@ -102,8 +102,14 @@ Result _nvInitialize(void) {
 void _nvCleanup(void) {
     serviceClose(&g_nvSrvClone);
     serviceClose(&g_nvSrv);
-    tmemWaitForPermission(&g_nvTransfermem, Perm_Rw);
-    tmemClose(&g_nvTransfermem);
+    // Only a transfer memory that was made is waited for and freed: when
+    // _nvInitialize failed before making it (nvdrv not opened yet), waiting
+    // polled the permission of address 0, which never becomes RW.
+    if (g_nvTransfermem.src_addr) {
+        tmemWaitForPermission(&g_nvTransfermem, Perm_Rw);
+        tmemClose(&g_nvTransfermem);
+    }
+    memset(&g_nvTransfermem, 0, sizeof(g_nvTransfermem));
 }
 
 Service* nvGetServiceSession(void) {
