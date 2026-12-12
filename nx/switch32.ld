@@ -92,9 +92,15 @@ SECTIONS
 	.note.gnu.build-id : { *(.note.gnu.build-id) } :rodata
 
 	.ARM.extab : { *(.ARM.extab* .gnu.linkonce.armextab.*) } : rodata
-	PROVIDE_HIDDEN( __exidx_start = . );
-	.ARM.exidx : { *(.ARM.exidx* .gnu.linkonce.armexidx.*) } : rodata
-	PROVIDE_HIDDEN( __exidx_end = . );
+	/* The bounds inside the section, after its 4-byte alignment: set before it, __exidx_start took
+	 * the end of .ARM.extab, which can end on a halfword (Spectra 2026-12-07: 2 bytes before the
+	 * table), and every unwind-table lookup then read misaligned entries: no C++ exception could be
+	 * caught, and std::terminate's handler rethrew until the stack ran out. */
+	.ARM.exidx : {
+		PROVIDE_HIDDEN( __exidx_start = . );
+		*(.ARM.exidx* .gnu.linkonce.armexidx.*)
+		PROVIDE_HIDDEN( __exidx_end = . );
+	} : rodata
 
 	/* =========== RELRO section =========== */
 	. = ALIGN(0x1000);
